@@ -1,0 +1,11 @@
+{
+  "server": {
+    "id": "demo",
+    "endpoint": "https://demo.example.invalid/mcp",
+    "auth_profile": "public",
+    "enabled": false
+  },
+  "auth_profile": {
+    "mode": "none"
+  }
+}

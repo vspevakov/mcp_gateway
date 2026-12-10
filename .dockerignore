@@ -1,0 +1,7 @@
+# Only application sources and the distribution's sample catalog enter the image.
+**
+!requirements.lock
+!src/**/*.py
+!migrations/*.sql
+!scripts/compile_catalog.py
+!catalog/servers/demo.json

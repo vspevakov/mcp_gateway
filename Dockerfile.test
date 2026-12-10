@@ -1,0 +1,16 @@
+ARG PYTHON_IMAGE=python:3.12.12-slim@sha256:f3fa41d74a768c2fce8016b98c191ae8c1bacd8f1152870a3f9f87d350920b7c
+FROM ${PYTHON_IMAGE}
+WORKDIR /app
+ENV PYTHONPATH=/app/src PYTHONDONTWRITEBYTECODE=1
+COPY requirements-dev.lock ./
+RUN python -m pip install --no-cache-dir --require-hashes -r requirements-dev.lock && python -m pip check
+COPY pyproject.toml ./
+COPY migrations/ migrations/
+COPY src/ src/
+COPY tests/ tests/
+COPY scripts/ scripts/
+COPY catalog/ catalog/
+COPY examples/ examples/
+USER 65532:65532
+ENTRYPOINT ["python", "-m", "pytest"]
+CMD ["-q"]

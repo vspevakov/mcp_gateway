@@ -1,0 +1,12 @@
+**
+!requirements-dev.lock
+!pyproject.toml
+!migrations/*.sql
+!src/**/*.py
+!tests/**/*.py
+!tests/fixtures/legacy_approval_queue.sql
+!scripts/*.py
+!catalog/servers/demo.json
+!examples/routing_domains.json
+!examples/search_catalog.json
+!examples/search_queries.json

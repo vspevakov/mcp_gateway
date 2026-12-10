@@ -1,0 +1,54 @@
+# Local configuration, credentials and certificates
+.env
+.env.*
+*.env
+!.env.example
+.secrets/
+secrets/
+.certs/
+certs/
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.der
+config/
+catalog/local/
+catalog/mcp.yaml
+
+# Virtual environments, packaging and test output
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.cache/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+coverage.xml
+junit*.xml
+htmlcov/
+build/
+dist/
+
+# Runtime data
+backups/
+results/
+outputs/
+*.log
+*.db
+*.sqlite*
+*.sql.gz
+*.zip
+*.tar.gz
+*.tgz
+
+# Editors and OS files
+.idea/
+.vscode/
+.DS_Store
+._*

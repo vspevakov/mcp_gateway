@@ -1,0 +1,128 @@
+[
+  {
+    "query": "search issues",
+    "expected": [
+      "jira:jira_search_issues"
+    ]
+  },
+  {
+    "query": "get issue",
+    "expected": [
+      "jira:jira_get_issue"
+    ]
+  },
+  {
+    "query": "get comments",
+    "expected": [
+      "jira:jira_get_comments"
+    ]
+  },
+  {
+    "query": "jira search users",
+    "expected": [
+      "jira:jira_search_users"
+    ]
+  },
+  {
+    "query": "project details",
+    "expected": [
+      "jira:jira_get_project"
+    ]
+  },
+  {
+    "query": "workflow transitions",
+    "expected": [
+      "jira:jira_get_transitions"
+    ]
+  },
+  {
+    "query": "jira_create_issue",
+    "expected": [
+      "jira:jira_create_issue"
+    ]
+  },
+  {
+    "query": "get issue history",
+    "expected": [
+      "jira:getIssueHistory"
+    ]
+  },
+  {
+    "query": "search pages",
+    "expected": [
+      "confluence:confluence_search_pages"
+    ]
+  },
+  {
+    "query": "get page",
+    "expected": [
+      "confluence:confluence_get_page"
+    ]
+  },
+  {
+    "query": "get attachments",
+    "expected": [
+      "confluence:confluence_get_attachments"
+    ]
+  },
+  {
+    "query": "list spaces",
+    "expected": [
+      "confluence:confluence_list_spaces"
+    ]
+  },
+  {
+    "query": "page labels",
+    "expected": [
+      "confluence:confluence_get_labels"
+    ]
+  },
+  {
+    "query": "confluence search users",
+    "expected": [
+      "confluence:confluence_search_users"
+    ]
+  },
+  {
+    "query": "audit trail",
+    "expected": [
+      "jira:getIssueHistory"
+    ]
+  },
+  {
+    "query": "JQL filters",
+    "expected": [
+      "jira:jira_search_issues"
+    ]
+  },
+  {
+    "query": "поиск страниц",
+    "expected": [
+      "confluence:поиск_страниц"
+    ]
+  },
+  {
+    "query": "найти задачи",
+    "expected": [
+      "jira:jira_search_issues"
+    ]
+  },
+  {
+    "query": "locate tickets",
+    "expected": [
+      "jira:jira_search_issues"
+    ]
+  },
+  {
+    "query": "comment",
+    "expected": []
+  },
+  {
+    "query": "quantum banana",
+    "expected": []
+  },
+  {
+    "query": "*",
+    "expected": null
+  }
+]

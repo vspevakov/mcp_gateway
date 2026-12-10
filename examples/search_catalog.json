@@ -1,0 +1,614 @@
+{
+  "label": "Synthetic demonstration; not a production MCP export",
+  "servers": [
+    {
+      "id": "jira",
+      "trust_read_only_annotations": true,
+      "write_tools": [
+        "jira_create_issue"
+      ],
+      "tools": [
+        {
+          "name": "jira_admin_help",
+          "description": "Administration help covering search issues, get issue, get comments, search users, project details and issue transitions. This tool returns help documentation; it does not perform those actions. General reference for administrators and configuration. General reference for administrators and configuration. General reference for administrators and configuration. General reference for administrators and configuration. General reference for administrators and configuration. General reference for administrators and configuration. General reference for administrators and configuration. General reference for administrators and configuration. General reference for administrators and configuration. General reference for administrators and configuration. General reference for administrators and configuration. General reference for administrators and configuration. General reference for administrators and configuration. General reference for administrators and configuration. General reference for administrators and configuration. General reference for administrators and configuration. General reference for administrators and configuration. General reference for administrators and configuration. General reference for administrators and configuration. General reference for administrators and configuration. ",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string",
+                "description": "Search expression or resource identifier"
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "include_archived": {
+                    "type": "boolean"
+                  },
+                  "sort": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": true
+          }
+        },
+        {
+          "name": "jira_search_issues",
+          "description": "Search issues using JQL filters. Find matching tasks by project, status and assignee.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string",
+                "description": "Search expression or resource identifier"
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "include_archived": {
+                    "type": "boolean"
+                  },
+                  "sort": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": true
+          }
+        },
+        {
+          "name": "jira_get_issue",
+          "description": "Get one issue by its key. Read status, assignee and summary.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string",
+                "description": "Search expression or resource identifier"
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "include_archived": {
+                    "type": "boolean"
+                  },
+                  "sort": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": true
+          }
+        },
+        {
+          "name": "jira_get_comments",
+          "description": "Get comments belonging to an issue.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string",
+                "description": "Search expression or resource identifier"
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "include_archived": {
+                    "type": "boolean"
+                  },
+                  "sort": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": true
+          }
+        },
+        {
+          "name": "jira_search_users",
+          "description": "Search users by display name or email.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string",
+                "description": "Search expression or resource identifier"
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "include_archived": {
+                    "type": "boolean"
+                  },
+                  "sort": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": true
+          }
+        },
+        {
+          "name": "jira_get_project",
+          "description": "Get project details and its key.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string",
+                "description": "Search expression or resource identifier"
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "include_archived": {
+                    "type": "boolean"
+                  },
+                  "sort": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": true
+          }
+        },
+        {
+          "name": "jira_get_transitions",
+          "description": "List available workflow transitions for an issue.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string",
+                "description": "Search expression or resource identifier"
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "include_archived": {
+                    "type": "boolean"
+                  },
+                  "sort": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": true
+          }
+        },
+        {
+          "name": "jira_create_issue",
+          "description": "Create a new issue with summary and description.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string",
+                "description": "Search expression or resource identifier"
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "include_archived": {
+                    "type": "boolean"
+                  },
+                  "sort": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": false
+          }
+        },
+        {
+          "name": "getIssueHistory",
+          "description": "Read the audit trail for a task.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string",
+                "description": "Search expression or resource identifier"
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "include_archived": {
+                    "type": "boolean"
+                  },
+                  "sort": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": true
+          }
+        },
+        {
+          "name": "jira_commentary",
+          "description": "Return commentary about deployment practices.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string",
+                "description": "Search expression or resource identifier"
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "include_archived": {
+                    "type": "boolean"
+                  },
+                  "sort": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "confluence",
+      "trust_read_only_annotations": true,
+      "tools": [
+        {
+          "name": "confluence_admin_help",
+          "description": "Help about search pages, get page, get attachments, list spaces, search users and page labels. These are documentation topics. Configuration and administration reference guide. Configuration and administration reference guide. Configuration and administration reference guide. Configuration and administration reference guide. Configuration and administration reference guide. Configuration and administration reference guide. Configuration and administration reference guide. Configuration and administration reference guide. Configuration and administration reference guide. Configuration and administration reference guide. Configuration and administration reference guide. Configuration and administration reference guide. Configuration and administration reference guide. Configuration and administration reference guide. Configuration and administration reference guide. Configuration and administration reference guide. Configuration and administration reference guide. Configuration and administration reference guide. Configuration and administration reference guide. Configuration and administration reference guide. ",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string",
+                "description": "Search expression or resource identifier"
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "include_archived": {
+                    "type": "boolean"
+                  },
+                  "sort": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": true
+          }
+        },
+        {
+          "name": "confluence_search_pages",
+          "description": "Search pages by title or body text using CQL.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string",
+                "description": "Search expression or resource identifier"
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "include_archived": {
+                    "type": "boolean"
+                  },
+                  "sort": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": true
+          }
+        },
+        {
+          "name": "confluence_get_page",
+          "description": "Get a page by its identifier. Read its body and title.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string",
+                "description": "Search expression or resource identifier"
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "include_archived": {
+                    "type": "boolean"
+                  },
+                  "sort": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": true
+          }
+        },
+        {
+          "name": "confluence_get_attachments",
+          "description": "Get attachments associated with a page.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string",
+                "description": "Search expression or resource identifier"
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "include_archived": {
+                    "type": "boolean"
+                  },
+                  "sort": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": true
+          }
+        },
+        {
+          "name": "confluence_list_spaces",
+          "description": "List available spaces and their keys.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string",
+                "description": "Search expression or resource identifier"
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "include_archived": {
+                    "type": "boolean"
+                  },
+                  "sort": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": true
+          }
+        },
+        {
+          "name": "confluence_get_labels",
+          "description": "Get labels assigned to a page.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string",
+                "description": "Search expression or resource identifier"
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "include_archived": {
+                    "type": "boolean"
+                  },
+                  "sort": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": true
+          }
+        },
+        {
+          "name": "confluence_search_users",
+          "description": "Search users and their profiles.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string",
+                "description": "Search expression or resource identifier"
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "include_archived": {
+                    "type": "boolean"
+                  },
+                  "sort": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": true
+          }
+        },
+        {
+          "name": "поиск_страниц",
+          "description": "Поиск страниц по названию и содержимому.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string",
+                "description": "Search expression or resource identifier"
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "include_archived": {
+                    "type": "boolean"
+                  },
+                  "sort": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": true
+          }
+        }
+      ]
+    }
+  ]
+}
