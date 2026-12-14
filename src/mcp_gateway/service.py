@@ -1,7 +1,6 @@
 """Поиск инструментов MCP, проверка доступа и выполнение разрешённых операций."""
 
 import asyncio
-import hashlib
 import json
 import math
 import re
@@ -17,7 +16,7 @@ from mcp_gateway.tools.catalog_pool import CatalogPool
 from mcp_gateway.tools.indexer import build_catalog
 from mcp_gateway.tools.loader import ToolCatalogLoader
 from mcp_gateway.tools.naming import public_name
-from mcp_gateway.tools.search import SearchWeights, rank_catalogs
+from mcp_gateway.tools.search import SearchTool, SearchWeights, rank_catalogs, tool_flags
 from mcp_gateway.tools.search_cache import CatalogSnapshot, CatalogWaitTimeout, SearchCatalogCache
 from mcp_gateway.tools.server_search import (
     SERVER_BATCH_SIZE,
@@ -193,30 +192,10 @@ class Gateway:
             and tool.annotations.readOnlyHint is True
         )
 
-    @classmethod
-    def tool_view(cls, server, tool):
-        """Подготовить описание инструмента и схему аргументов для агента."""
-        return {
-            "name": public_name(server.id, tool.name),
-            "server": server.id,
-            "description": (tool.description or "")[:4000],
-            "inputSchema": tool.inputSchema,
-            **(
-                {"outputSchema": tool.outputSchema}
-                if getattr(tool, "outputSchema", None) is not None
-                else {}
-            ),
-            "schema_hash": hashlib.sha256(
-                json.dumps(tool.inputSchema, sort_keys=True).encode()
-            ).hexdigest(),
-            "invocable": cls.can_invoke(server, tool) or tool.name in server.approval_tools,
-            "requires_approval": tool.name in server.approval_tools,
-            **(
-                {"blocked_reason": "write_execution_disabled"}
-                if not cls.can_invoke(server, tool) and tool.name not in server.approval_tools
-                else {}
-            ),
-        }
+    @staticmethod
+    def tool_view(server, tool):
+        """Подготовить описание отдельного инструмента без каталога подготовки."""
+        return SearchTool.build(server.id, tool).view(server)
 
     bounded_result = staticmethod(bounded_result)
 
@@ -241,14 +220,12 @@ class Gateway:
                     server, self.config.auth_profiles[server.auth_profile], owner
                 ) as session,
             ):
-                tools = sorted(
-                    (
-                        t
-                        for t in await self.tool_loader.load(session)
-                        if t.name not in server.approval_prepare.values()
-                    ),
-                    key=lambda t: t.name,
-                )
+                catalog = await self.tool_loader.load(session)
+                internal = set(server.approval_prepare.values())
+                readers = {
+                    t.name for t in catalog if t.name in internal and self.can_invoke(server, t)
+                }
+                tools = sorted((t for t in catalog if t.name not in internal), key=lambda t: t.name)
         except (GatewayError, TimeoutError):
             if not await self.visible(server, owner):
                 raise GatewayError("server_not_found") from None
@@ -261,12 +238,11 @@ class Gateway:
                 "name": public_name(server.id, tool.name),
                 "server": server.id,
                 "description": (tool.description or "")[:4000],
-                "invocable": self.can_invoke(server, tool) or tool.name in server.approval_tools,
-                "requires_approval": tool.name in server.approval_tools,
-                **(
-                    {"blocked_reason": "write_execution_disabled"}
-                    if not self.can_invoke(server, tool) and tool.name not in server.approval_tools
-                    else {}
+                **tool_flags(
+                    server,
+                    tool.name,
+                    self.can_invoke(server, tool),
+                    server.approval_prepare.get(tool.name) in readers,
                 ),
             }
             for tool in tools[offset : offset + limit]
@@ -531,6 +507,8 @@ class Gateway:
         visible_servers = await self.visible_servers(owner)
         servers = {server.id: server for server in visible_servers}
         plan, strategy = search_plan(visible_servers, query, exhaustive)
+        # Keep private preparation schemas available for the public writers only.
+        readers = {}
         local_limit = asyncio.Semaphore(MAX_CONCURRENT_SEARCHES)
         deadline = asyncio.get_running_loop().time() + self.config.search_timeout_seconds
         # Оставляем время последующим группам, если один из первых MCP завис.
@@ -548,6 +526,11 @@ class Gateway:
                     catalog = await self._search_catalog(server, owner, load_timeout=load_timeout)
                 if server.approval_prepare:
                     internal = set(server.approval_prepare.values())
+                    readers[server.id] = {
+                        t.name: t
+                        for t in catalog.tools
+                        if t.name in internal and t.is_invocable(server)
+                    }
                     catalog = replace(
                         catalog, tools=tuple(t for t in catalog.tools if t.name not in internal)
                     )
@@ -589,7 +572,12 @@ class Gateway:
         hits = rank_catalogs(catalogs, query, limit, weights=self.search_weights)
         counts = {catalog.server_id: len(catalog.tools) for catalog in catalogs}
         failed = {failure["server"] for failure in unavailable}
-        selected = [hit.tool.view(servers[hit.tool.server_id]) for hit in hits]
+        selected = []
+        for hit in hits:
+            tool = hit.tool
+            server = servers[tool.server_id]
+            reader = readers.get(server.id, {}).get(server.approval_prepare.get(tool.name))
+            selected.append(tool.view(server, reader=reader))
         result = {
             "tools": selected,
             "servers": [
@@ -722,7 +710,14 @@ class Gateway:
                 tool = next((t for t in snapshot.catalog.tools if t.public_name == name), None)
                 if tool is None or tool.name in server.approval_prepare.values():
                     raise GatewayError("tool_not_found")
-                if schema_hash != tool.schema_hash:
+                reader = None
+                if not approved and (reader_name := server.approval_prepare.get(tool.name)):
+                    reader = next(
+                        (t for t in snapshot.catalog.tools if t.name == reader_name), None
+                    )
+                    if reader is None or not reader.is_invocable(server):
+                        raise GatewayError("approval_preparation_unavailable")
+                if schema_hash != tool.invocation_hash(reader):
                     raise GatewayError("tool_schema_changed_search_again")
                 needs_approval = tool.name in server.approval_tools
                 if approved and not needs_approval:
@@ -730,9 +725,9 @@ class Gateway:
                 if not tool.is_invocable(server) and not needs_approval:
                     raise GatewayError("write_execution_disabled")
                 input_schema = json.loads(tool.input_json)
-                reader_name = server.approval_prepare.get(tool.name) if not approved else None
-                if not reader_name:
-                    await validate_instance(input_schema, arguments)
+                await validate_instance(
+                    json.loads(reader.input_json) if reader else input_schema, arguments
+                )
                 if needs_approval and not approved:
                     if not conversation:
                         raise GatewayError("approval_context_required")
@@ -745,17 +740,11 @@ class Gateway:
                     )
                     if (
                         identity is not None
-                        and not reader_name
+                        and reader is None
                         and await self._catalog_key(server, owner) != key
                     ):
                         raise GatewayError("connection_changed_search_again")
-                    if reader_name:
-                        reader = next(
-                            (t for t in snapshot.catalog.tools if t.name == reader_name), None
-                        )
-                        if reader is None or not reader.is_invocable(server):
-                            raise GatewayError("approval_preparation_unavailable")
-                        await validate_instance(json.loads(reader.input_json), arguments)
+                    if reader is not None:
                         if session is None:
                             session = await open_session()
                         # Managed MCP must enforce X-MCP-Connection-Version for the
@@ -789,7 +778,8 @@ class Gateway:
                         {
                             "name": name,
                             "arguments": arguments,
-                            "schema_hash": schema_hash,
+                            # The card contains final writer arguments; never rerun the preview.
+                            "schema_hash": tool.schema_hash,
                             "config_digest": target_digest,
                             "credential_digest": digest,
                         },

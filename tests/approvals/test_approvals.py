@@ -351,7 +351,20 @@ async def test_http_session_checks_actual_account_before_dispatch(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "case", ["ok", "denied", "unsafe", "missing", "error", "redirect", "invalid", "changed"]
+    "case",
+    [
+        "ok",
+        "denied",
+        "unsafe",
+        "missing",
+        "error",
+        "redirect",
+        "invalid",
+        "changed",
+        "reader_changed",
+        "writer_changed",
+        "writer_changed_after_prepare",
+    ],
 )
 async def test_configured_preparation(pg_database, case):
     server = ServerConfig(
@@ -372,7 +385,7 @@ async def test_configured_preparation(pg_database, case):
     )
     reader = Tool(
         name="preview",
-        inputSchema={"type": "object"},
+        inputSchema={"type": "object", "additionalProperties": False},
         annotations=ToolAnnotations(readOnlyHint=case != "unsafe"),
     )
     calls = []
@@ -405,6 +418,15 @@ async def test_configured_preparation(pg_database, case):
             "alice", public_name("docs", "preview"), {}, "", found["config_digest"]
         )
     tool = next(t for t in found["tools"] if t["requires_approval"])
+    details = await gateway.describe_server("alice", "docs")
+    assert details["tool_count"] == 1
+    assert details["tools"][0]["invocable"] == tool["invocable"]
+    if case in ("missing", "unsafe"):
+        assert not tool["invocable"]
+        assert tool["blocked_reason"] == "approval_preparation_unavailable"
+    else:
+        assert tool["inputSchema"] == reader.inputSchema
+        assert tool["invocable"]
     if case == "denied":
         revoke_access("alice", "docs")
     request = {
@@ -414,7 +436,19 @@ async def test_configured_preparation(pg_database, case):
         "config_digest": found["config_digest"],
         "conversation": conversation,
     }
-    if case not in ("ok", "changed"):
+    if case == "ok":
+        with pytest.raises(GatewayError, match="invalid_tool_arguments"):
+            await gateway.invoke("alice", **{**request, "arguments": {"revision": 7}})
+        assert not calls
+    if case in ("reader_changed", "writer_changed"):
+        target = reader if case == "reader_changed" else writer
+        target.inputSchema["description"] = "Updated schema"
+        with pytest.raises(GatewayError, match="tool_schema_changed_search_again"):
+            await gateway.invoke("alice", **request)
+        assert not calls
+        assert not listing("alice", conversation)["items"]
+        return
+    if case not in ("ok", "changed", "writer_changed_after_prepare"):
         with pytest.raises(GatewayError):
             await gateway.invoke("alice", **request)
         assert not listing("alice", conversation)["items"]
@@ -430,8 +464,10 @@ async def test_configured_preparation(pg_database, case):
             GatewayConfig(servers=(server.model_copy(update={"approval_prepare": {}}),)),
             connector=connector,
         )
+    if case == "writer_changed_after_prepare":
+        writer.inputSchema["description"] = "Updated schema"
     await execute(gateway, "alice", conversation, card["approval_id"], True)
-    if case == "changed":
+    if case in ("changed", "writer_changed_after_prepare"):
         assert len(calls) == 1
         assert listing("alice", conversation)["items"][0]["status"] == "failed"
     else:

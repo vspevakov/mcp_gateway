@@ -58,19 +58,20 @@ def routes(gateway):
                 except GatewayError:
                     entry["unavailable"] = True
                 return entry
-            connected = False
-            try:
-                store = await asyncio.to_thread(connections.configured_store)
-                await store.async_get(owner, binding(profile, server.endpoint))
-                connected = True
-            except GatewayError:
-                pass
-            return {
+            entry = {
                 "id": server.id,
                 "description": server.description,
                 "connect_url": server.connect_url,
-                "connected": connected,
+                "connected": False,
             }
+            try:
+                store = await asyncio.to_thread(connections.configured_store)
+                await store.async_get(owner, binding(profile, server.endpoint))
+                entry["connected"] = True
+            except GatewayError as error:
+                if str(error) != "user_authorization_required":
+                    entry["unavailable"] = True
+            return entry
 
         limit = asyncio.Semaphore(4)
 

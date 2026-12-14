@@ -102,13 +102,7 @@ async def verify_connection(gateway, session, server):
     tools = await gateway.tool_loader.load(session)
     tool = next((item for item in tools if item.name == name), None)
     # Проверка личного токена разрешена только через доверенный инструмент чтения.
-    if (
-        tool is None
-        or not server.trust_read_only_annotations
-        or not tool.annotations
-        or tool.annotations.readOnlyHint is not True
-        or name in server.write_tools
-    ):
+    if tool is None or not gateway.can_invoke(server, tool):
         raise GatewayError("identity_probe_unavailable")
     result = await session.call_tool(name, {})
     data = result.structuredContent

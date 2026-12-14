@@ -6,6 +6,7 @@ import httpx
 import pytest
 from mcp.types import ListToolsResult
 
+from gateway_common.errors import GatewayError
 from mcp_gateway.api import GatewaySettings, create_app
 from mcp_gateway.config import AuthProfile, GatewayConfig, ServerConfig
 from mcp_gateway.service import Gateway
@@ -44,6 +45,26 @@ async def connection_case(monkeypatch):
         transport=httpx.ASGITransport(app), base_url="http://localhost", headers=headers("alice")
     ) as client:
         yield client, gateway, store, contacts
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        "user_authorization_required",
+        "connection_store_unavailable",
+        "credential_unavailable",
+        "connections_not_configured",
+    ],
+)
+async def test_listing_distinguishes_missing_token_from_store_failure(connection_case, error):
+    client, _, store, _ = connection_case
+    store.async_get.side_effect = GatewayError(error)
+    result = await client.get("/internal/connections")
+    assert result.status_code == 200
+    entry = result.json()["servers"][0]
+    assert entry["connected"] is False
+    assert entry.get("unavailable", False) is (error != "user_authorization_required")
+    assert error not in result.text
 
 
 async def test_oversized_stream_stops_before_reading_remaining_body(connection_case):

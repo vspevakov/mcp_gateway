@@ -40,6 +40,16 @@ class SearchWeights:
 DEFAULT_WEIGHTS = SearchWeights()
 
 
+def tool_flags(server, name, readable, preparation_available):
+    approval = name in server.approval_tools
+    flags = {"requires_approval": approval, "invocable": readable or approval}
+    if name in server.approval_prepare and not preparation_available:
+        return {**flags, "invocable": False, "blocked_reason": "approval_preparation_unavailable"}
+    if not flags["invocable"]:
+        flags["blocked_reason"] = "write_execution_disabled"
+    return flags
+
+
 @dataclass(frozen=True, slots=True)
 class SearchTool:
     server_id: str
@@ -84,23 +94,26 @@ class SearchTool:
             and self.name not in server.approval_tools
         )
 
-    def view(self, server):
-        approval = self.name in server.approval_tools
-        invocable = self.is_invocable(server) or approval
+    def invocation_hash(self, reader):
+        if reader is None:
+            return self.schema_hash
+        # A change to either input contract requires a new search before preparation.
+        pair = f"prepare-v1:{reader.schema_hash}:{self.schema_hash}"
+        return hashlib.sha256(pair.encode()).hexdigest()
+
+    def view(self, server, *, reader=None):
         return {
             "name": self.public_name,
             "server": self.server_id,
             "description": self.description[:4000],
-            "inputSchema": json.loads(self.input_json),
+            "inputSchema": json.loads(reader.input_json if reader else self.input_json),
             **(
                 {"outputSchema": json.loads(self.output_json)}
                 if self.output_json is not None
                 else {}
             ),
-            "schema_hash": self.schema_hash,
-            "invocable": invocable,
-            "requires_approval": approval,
-            **({"blocked_reason": "write_execution_disabled"} if not invocable else {}),
+            "schema_hash": self.invocation_hash(reader),
+            **tool_flags(server, self.name, self.is_invocable(server), reader is not None),
         }
 
 

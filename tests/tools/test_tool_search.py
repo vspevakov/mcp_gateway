@@ -197,9 +197,9 @@ async def test_gateway_materializes_only_top_k_and_preserves_weights(monkeypatch
     rendered = []
     original = SearchTool.view
 
-    def view(self, server):
+    def view(self, server, **kwargs):
         rendered.append(self.name)
-        return original(self, server)
+        return original(self, server, **kwargs)
 
     monkeypatch.setattr(SearchTool, "view", view)
     found = await gateway.search("alice", "search", 5)

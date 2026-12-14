@@ -77,11 +77,15 @@ async def test_identity_success_and_pagination(text):
     session.call_tool.assert_awaited_once_with("whoami", {})
 
 
-@pytest.mark.parametrize("mode", ["missing", "untrusted", "write", "no_annotation", "not_readonly"])
+@pytest.mark.parametrize(
+    "mode", ["missing", "untrusted", "write", "approval", "no_annotation", "not_readonly"]
+)
 async def test_unsafe_probe_never_called(mode):
     updates = {"trust_read_only_annotations": False} if mode == "untrusted" else {}
     if mode == "write":
         updates["write_tools"] = ("whoami",)
+    if mode == "approval":
+        updates["approval_tools"] = ("whoami",)
     gateway, server, _, tool, session = fixture(**updates)
     if mode == "no_annotation":
         tool.annotations = None
