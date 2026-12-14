@@ -38,46 +38,78 @@ def routes(gateway):
         except GatewayError:
             return JSONResponse({"error": "catalog_unavailable"}, status_code=503)
 
-        async def describe(server):
+        limit = asyncio.Semaphore(4)
+        deadline = asyncio.get_running_loop().time() + gateway.config.search_timeout_seconds
+
+        async def probe(server, profile, headers):
+            # Проверка не меняет ни ключ, ни выбор сервиса в чате.
+            async with (
+                gateway.connection_slot(server),
+                connect(
+                    server, profile, owner, read_headers=headers, identity_probe=True
+                ) as session,
+            ):
+                await verify_connection(gateway, session, server, saved=True)
+
+        async def describe(server, profile, entry):
+            if not profile.managed_connection:
+                headers = await upstream.async_headers_for(
+                    profile, owner, server.endpoint, server.ca_file
+                )
+                if server.connection_identity_tool:
+                    await probe(server, profile, headers)
+                entry["connected"] = True
+                return
+
+            info = await upstream.managed_request(profile, owner, server.endpoint, server.ca_file)
+            if "methods" in info:
+                entry["methods"] = info["methods"]
+            if not info["connected"]:
+                return
+            if server.connection_identity_tool:
+                headers = await upstream.managed_headers(profile, owner, server.endpoint, info)
+                try:
+                    await probe(server, profile, headers)
+                except GatewayError as error:
+                    if str(error) != "invalid_credential":
+                        raise
+                    # Запоздалый отказ старой версии не относится к новому аккаунту.
+                    current = await upstream.managed_request(
+                        profile, owner, server.endpoint, server.ca_file
+                    )
+                    if current.get("version") == info["version"]:
+                        raise
+                    if not current["connected"]:
+                        return
+                    info = current
+                    headers = await upstream.managed_headers(profile, owner, server.endpoint, info)
+                    await probe(server, profile, headers)
+            entry.update(connected=True, account=info["account"])
+
+        async def bounded(server):
             profile = gateway.config.auth_profiles[server.auth_profile]
             if not profile.connection_key and not profile.managed_connection:
                 return None
+            entry = {"id": server.id, "description": server.description, "connected": False}
             if profile.managed_connection:
-                entry = {
-                    "id": server.id,
-                    "description": server.description,
-                    "managed": True,
-                    "connected": False,
-                }
-                try:
-                    info = await upstream.managed_request(
-                        profile, owner, server.endpoint, server.ca_file
-                    )
-                    info.pop("version", None)
-                    entry.update(info)
-                except GatewayError:
-                    entry["unavailable"] = True
-                return entry
-            entry = {
-                "id": server.id,
-                "description": server.description,
-                "connect_url": server.connect_url,
-                "connected": False,
-            }
+                entry["managed"] = True
+            else:
+                entry["connect_url"] = server.connect_url
             try:
-                store = await asyncio.to_thread(connections.configured_store)
-                await store.async_get(owner, binding(profile, server.endpoint))
-                entry["connected"] = True
+                async with (
+                    asyncio.timeout_at(deadline),
+                    limit,
+                    asyncio.timeout(server.timeout_seconds),
+                ):
+                    await describe(server, profile, entry)
+            except TimeoutError:
+                entry["unavailable"] = True
             except GatewayError as error:
-                if str(error) != "user_authorization_required":
+                if str(error) == "invalid_credential":
+                    entry["reauth_required"] = True
+                elif str(error) != "user_authorization_required":
                     entry["unavailable"] = True
             return entry
-
-        limit = asyncio.Semaphore(4)
-
-        async def bounded(server):
-            async with limit:
-                return await describe(server)
 
         entries = [
             item

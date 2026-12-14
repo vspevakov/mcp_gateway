@@ -94,7 +94,25 @@ def configured_store():
         raise GatewayError("connections_not_configured") from None
 
 
-async def verify_connection(gateway, session, server):
+def _requires_reauth(name, data):
+    """Распознаём отказ авторизации только в ответе утверждённой проверки личности."""
+    if not isinstance(data, dict):
+        return False
+    if data.get("status") in ("needs_connection", "reauth_required"):
+        return True
+    if data.get("error") in ("invalid_credential", "invalid_token", "token_expired"):
+        return True
+    if data.get("http_status") == 401:
+        return True
+    # Старый Jira MCP для управляемого аккаунта возвращает status=error без кода.
+    return (
+        name == "jira_whoami"
+        and data.get("status") == "error"
+        and data.get("message") == "Сохранённый токен Jira больше не действует."
+    )
+
+
+async def verify_connection(gateway, session, server, *, saved=False):
     name = server.connection_identity_tool
     if name is None:
         await session.list_tools()
@@ -109,15 +127,20 @@ async def verify_connection(gateway, session, server):
     if data is None:
         try:
             data = json.loads(next(item.text for item in result.content if item.type == "text"))
-        except (ValueError, StopIteration):
+        except (ValueError, StopIteration, RecursionError):
             data = None
+    if _requires_reauth(name, data):
+        raise GatewayError("invalid_credential")
     if (
         result.isError
         or not isinstance(data, dict)
         or data.get("error")
-        or data.get("status") in ("error", "needs_connection")
+        or data.get("status") == "error"
         or not isinstance(data.get("username"), str)
         or not data["username"].strip()
     ):
+        # При чтении статуса сбой проверки не доказывает, что сохранённый ключ отклонён.
+        if saved:
+            raise GatewayError("identity_probe_unavailable")
         # Не возвращаем вызывающему коду ответ внешнего сервиса или проверяемый токен.
         raise GatewayError("invalid_credential")

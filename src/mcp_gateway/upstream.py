@@ -147,14 +147,19 @@ async def managed_request(profile, owner, endpoint, ca_file, method="GET", paylo
         raise GatewayError("connection_store_unavailable") from None
 
 
+async def managed_headers(profile, owner, endpoint, info):
+    """Привязать запрос к конкретной версии учётной записи из GET /connection."""
+    if not info["connected"]:
+        raise GatewayError("user_authorization_required")
+    headers = await asyncio.to_thread(headers_for, profile, owner, endpoint)
+    headers["X-MCP-Connection-Version"] = info["version"]
+    return headers
+
+
 async def async_headers_for(profile, owner, endpoint, ca_file=None):
     if getattr(profile, "managed_connection", False):
         info = await managed_request(profile, owner, endpoint, ca_file)
-        if not info["connected"]:
-            raise GatewayError("user_authorization_required")
-        headers = await asyncio.to_thread(headers_for, profile, owner, endpoint)
-        headers["X-MCP-Connection-Version"] = info["version"]
-        return headers
+        return await managed_headers(profile, owner, endpoint, info)
     if profile.mode == "none":
         return {}
     if (
@@ -265,7 +270,9 @@ def approval_identity(headers):
 
 
 @asynccontextmanager
-async def connect(server, profile, owner, *, approved_digest=None, read_headers=None):
+async def connect(
+    server, profile, owner, *, approved_digest=None, read_headers=None, identity_probe=False
+):
     headers = (
         read_headers
         if read_headers is not None
@@ -320,6 +327,14 @@ async def connect(server, profile, owner, *, approved_digest=None, read_headers=
     except Exception as error:  # noqa: BLE001 -- скрываем диагностические данные группы задач MCP
 
         def known(item):
+            # HTTP 401 при trusted_header относится к служебному секрету, а не к пользователю.
+            if (
+                identity_probe
+                and profile.mode == "per_user_token"
+                and isinstance(item, httpx.HTTPStatusError)
+                and item.response.status_code == 401
+            ):
+                return "invalid_credential"
             if isinstance(item, TimeoutError):
                 return "gateway_deadline_expired"
             if isinstance(item, GatewayError):
